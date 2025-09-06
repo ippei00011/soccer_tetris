@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>サッカーテトリス</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px 0;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 30%, #228B22 30%, #228B22 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .game-board {
+            position: relative;
+            background: #2E8B57;
+            border: 4px solid #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .field-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            background: transparent;
+            position: relative;
+            z-index: 2;
+        }
+
+        .info-panel {
+            background: rgba(255,255,255,0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            min-width: 200px;
+        }
+
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2E8B57;
+            margin-bottom: 10px;
+        }
+
+        .level {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .lines {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .next-piece {
+            border: 2px solid #2E8B57;
+            border-radius: 5px;
+            padding: 10px;
+            background: #f0f0f0;
+        }
+
+        .controls {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            z-index: 10;
+            display: none;
+        }
+
+        .restart-btn {
+            background: #2E8B57;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .restart-btn:hover {
+            background: #228B22;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .goal-announcement {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4em;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+            z-index: 15;
+            opacity: 0;
+            animation: goalAnimation 2s ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes goalAnimation {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+        }
+
+        .goal-scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 30%, #228B22 30%, #228B22 100%);
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .goal-scene.active {
+            opacity: 1;
+            animation: goalSceneAnimation 3s ease-in-out;
+        }
+
+        .goal-post {
+            position: absolute;
+            bottom: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 120px;
+        }
+
+        .goal-net {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120"><defs><pattern id="net" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0,0 L20,0 M0,0 L0,20" stroke="white" stroke-width="1" fill="none"/></pattern></defs><rect width="200" height="120" fill="url(%23net)" opacity="0.7"/></svg>') no-repeat;
+            background-size: cover;
+        }
+
+        .goal-ball {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #000000);
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        .goal-ball.shooting {
+            animation: ballShootAnimation 1.5s ease-out;
+        }
+
+        @keyframes ballShootAnimation {
+            0% {
+                opacity: 1;
+                left: -50px;
+                bottom: 50%;
+                transform: scale(0.5);
+            }
+            50% {
+                left: 50%;
+                bottom: 60%;
+                transform: translateX(-50%) scale(1);
+            }
+            100% {
+                opacity: 1;
+                left: 50%;
+                bottom: 30%;
+                transform: translateX(-50%) scale(0.8);
+            }
+        }
+
+        @keyframes goalSceneAnimation {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .celebration-text {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3em;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+            opacity: 0;
+            animation: celebrationTextAnimation 3s ease-in-out;
+        }
+
+        @keyframes celebrationTextAnimation {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <h1>⚽ サッカーテトリス ⚽</h1>
+        <div class="game-container">
+            <div class="game-board">
+                <div class="field-lines">
+                    <!-- サッカーフィールドのライン -->
+                    <svg width="320" height="640" style="position: absolute; top: 0; left: 0;">
+                        <!-- センターライン -->
+                        <line x1="0" y1="320" x2="320" y2="320" stroke="white" stroke-width="2"/>
+                        <!-- センターサークル -->
+                        <circle cx="160" cy="320" r="50" fill="none" stroke="white" stroke-width="2"/>
+                        <!-- ゴールエリア（上） -->
+                        <rect x="110" y="0" width="100" height="60" fill="none" stroke="white" stroke-width="2"/>
+                        <!-- ゴールエリア（下） -->
+                        <rect x="110" y="580" width="100" height="60" fill="none" stroke="white" stroke-width="2"/>
+                        <!-- ペナルティエリア（上） -->
+                        <rect x="80" y="0" width="160" height="120" fill="none" stroke="white" stroke-width="2"/>
+                        <!-- ペナルティエリア（下） -->
+                        <rect x="80" y="520" width="160" height="120" fill="none" stroke="white" stroke-width="2"/>
+                    </svg>
+                </div>
+                <canvas id="gameCanvas" width="320" height="640"></canvas>
+                <div class="game-over" id="gameOver">
+                    <h2>ゲームオーバー！</h2>
+                    <p>スコア: <span id="finalScore">0</span></p>
+                    <button class="restart-btn" onclick="restartGame()">もう一度プレイ</button>
+                </div>
+                <div class="goal-announcement" id="goalAnnouncement">GOAL!</div>
+                <div class="goal-scene" id="goalScene">
+                    <div class="celebration-text">🎉 GOAL! 🎉</div>
+                    <div class="goal-post">
+                        <div class="goal-net"></div>
+                    </div>
+                    <div class="goal-ball" id="goalBall"></div>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <div class="score">スコア: <span id="score">0</span></div>
+                <div class="level">レベル: <span id="level">1</span></div>
+                <div class="lines">ライン: <span id="lines">0</span></div>
+                
+                <div class="next-piece">
+                    <h3>次のピース</h3>
+                    <canvas id="nextCanvas" width="80" height="80"></canvas>
+                </div>
+                
+                <div class="controls">
+                    <h3>操作方法</h3>
+                    <p>← → : 移動</p>
+                    <p>↓ : 高速落下</p>
+                    <p>↑ : 回転</p>
+                    <p>スペース : 一気に落下</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="tetris.js"></script>
+</body>
+</html>
